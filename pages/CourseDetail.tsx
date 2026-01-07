@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Course } from '../types';
 
 interface CourseDetailProps {
@@ -9,6 +9,7 @@ interface CourseDetailProps {
 
 const CourseDetail: React.FC<CourseDetailProps> = ({ courses }) => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const course = courses.find(c => c.id === id);
 
   if (!course) {
@@ -19,6 +20,10 @@ const CourseDetail: React.FC<CourseDetailProps> = ({ courses }) => {
       </div>
     );
   }
+
+  const handleEnrollClick = () => {
+    navigate(`/enroll/${course.id}`);
+  };
 
   return (
     <div className="pb-24">
@@ -58,7 +63,10 @@ const CourseDetail: React.FC<CourseDetailProps> = ({ courses }) => {
                 </div>
               </div>
               
-              <button className="bg-sky-500 text-white px-10 py-5 rounded-2xl text-lg font-bold hover:bg-sky-600 transition-all shadow-xl shadow-sky-900/40">
+              <button 
+                onClick={handleEnrollClick}
+                className="bg-sky-500 text-white px-10 py-5 rounded-2xl text-lg font-bold hover:bg-sky-600 transition-all shadow-xl shadow-sky-900/40"
+              >
                 Enroll Now
               </button>
             </div>
@@ -137,7 +145,10 @@ const CourseDetail: React.FC<CourseDetailProps> = ({ courses }) => {
               </ul>
               <div className="pt-6 border-t border-slate-100">
                 <p className="text-center text-slate-400 text-xs mb-4">Registration Open</p>
-                <button className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-black transition-all">
+                <button 
+                  onClick={handleEnrollClick}
+                  className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-black transition-all"
+                >
                   Apply Today
                 </button>
               </div>

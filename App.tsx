@@ -12,6 +12,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminCourseForm from './pages/AdminCourseForm';
+import Enrollment from './pages/Enrollment';
 import AiAssistant from './components/AiAssistant';
 import { COURSES as INITIAL_COURSES } from './constants';
 import { Course, User } from './types';
@@ -70,6 +71,7 @@ const App: React.FC = () => {
             <Route path="/about" element={<About />} />
             <Route path="/courses" element={<Courses courses={courses} />} />
             <Route path="/courses/:id" element={<CourseDetail courses={courses} />} />
+            <Route path="/enroll/:id" element={<Enrollment courses={courses} />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/login" element={<Login onLogin={setCurrentUser} />} />
             <Route path="/signup" element={<Signup onSignup={setCurrentUser} />} />
