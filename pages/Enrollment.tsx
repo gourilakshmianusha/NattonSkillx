@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Course } from '../types';
 
@@ -11,6 +11,25 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const course = courses.find(c => c.id === id);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // CONFIGURATION: 
+  // 1. Replace 'YOUR_FORM_ID' with the long ID in your Google Form URL
+  // 2. Replace the 'entry.xxxx' values with the ones from your Form's "Inspect" tool
+  const GOOGLE_FORM_ID = "1FAIpQLSfD_YOUR_FORM_ID_HERE"; 
+  const GOOGLE_FORM_ACTION_URL = `https://docs.google.com/forms/d/e/${GOOGLE_FORM_ID}/formResponse`;
+  
+  const ENTRY_IDS = {
+    fullName: "entry.123456789",    // Replace with your 'Full Name' field ID
+    email: "entry.987654321",       // Replace with your 'Email' field ID
+    phone: "entry.111111111",       // Replace with your 'Phone' field ID
+    background: "entry.222222222",  // Replace with your 'Background' field ID
+    whyJoin: "entry.333333333",      // Replace with your 'Message' field ID
+    courseTitle: "entry.444444444"  // Optional field to track the course name
+  };
+
+  // Google Sheet URL for final redirection
+  const GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit";
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -33,16 +52,20 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
   if (!course) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+    // We allow the natural form submission to happen to the hidden iframe
     setIsSubmitting(true);
     
-    // Simulate API call
+    // Since the form is submitting to the iframe, we wait 2 seconds 
+    // to assume completion and then show our success UI/Redirect
     setTimeout(() => {
       setIsSubmitting(false);
       setIsSuccess(true);
-      // Auto redirect after success
-      setTimeout(() => navigate('/'), 5000);
-    }, 1500);
+      
+      // Redirect to the Google Sheet after showing the success state
+      setTimeout(() => {
+        window.location.href = GOOGLE_SHEET_URL;
+      }, 3000);
+    }, 2000);
   };
 
   if (isSuccess) {
@@ -54,18 +77,22 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="text-3xl font-black text-slate-900 mb-4">Application Received!</h2>
+          <h2 className="text-3xl font-black text-slate-900 mb-4">Registration Sent!</h2>
           <p className="text-slate-600 mb-8 leading-relaxed">
-            Thank you for applying to the <span className="font-bold text-sky-600">{course.title}</span>. 
-            An admissions counselor will review your profile and contact you within 24 hours.
+            Your details for <span className="font-bold text-sky-600">{course.title}</span> have been recorded in the system.
           </p>
-          <Link 
-            to="/" 
-            className="inline-block bg-slate-900 text-white px-8 py-4 rounded-xl font-bold hover:bg-black transition-all"
-          >
-            Back to Home
-          </Link>
-          <p className="mt-6 text-xs text-slate-400">Redirecting you to home page shortly...</p>
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-12 h-1 bg-slate-100 rounded-full overflow-hidden relative">
+              <div className="absolute top-0 left-0 h-full bg-sky-500 animate-[loading_3s_linear]"></div>
+            </div>
+            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Opening Live Data Log...</p>
+          </div>
+          <style>{`
+            @keyframes loading {
+              0% { width: 0%; }
+              100% { width: 100%; }
+            }
+          `}</style>
         </div>
       </div>
     );
@@ -73,6 +100,14 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
 
   return (
     <div className="pb-24 pt-12">
+      {/* Hidden iframe that handles the Google Form submission to bypass CORS */}
+      <iframe 
+        name="hidden_iframe" 
+        id="hidden_iframe" 
+        style={{ display: 'none' }} 
+        ref={iframeRef}
+      ></iframe>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
           {/* Information Column */}
@@ -85,10 +120,10 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
                 Back to Course Details
               </Link>
               <h1 className="text-4xl md:text-5xl font-black text-slate-900 leading-tight mb-6">
-                Begin Your Journey in <br/><span className="text-sky-600">Data Excellence.</span>
+                Start Your Journey <br/><span className="text-sky-600">Today.</span>
               </h1>
               <p className="text-lg text-slate-600 font-medium">
-                You're applying for: <span className="text-slate-900 font-bold">{course.title}</span>
+                Applying for: <span className="text-slate-900 font-bold">{course.title}</span>
               </p>
             </div>
 
@@ -96,50 +131,44 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
               <div className="flex gap-6 items-start">
                 <div className="w-12 h-12 bg-white shadow-md rounded-2xl flex items-center justify-center flex-shrink-0 text-sky-600 font-black">1</div>
                 <div>
-                  <h4 className="font-bold text-slate-900 mb-1">Fill out the form</h4>
-                  <p className="text-sm text-slate-500">Provide your basic details and professional background.</p>
+                  <h4 className="font-bold text-slate-900 mb-1">Live Entry</h4>
+                  <p className="text-sm text-slate-500">Your information is sent directly to the linked Google Sheet.</p>
                 </div>
               </div>
               <div className="flex gap-6 items-start">
                 <div className="w-12 h-12 bg-white shadow-md rounded-2xl flex items-center justify-center flex-shrink-0 text-sky-600 font-black">2</div>
                 <div>
-                  <h4 className="font-bold text-slate-900 mb-1">Short Interview</h4>
-                  <p className="text-sm text-slate-500">A quick 15-minute call to ensure the curriculum aligns with your goals.</p>
-                </div>
-              </div>
-              <div className="flex gap-6 items-start">
-                <div className="w-12 h-12 bg-white shadow-md rounded-2xl flex items-center justify-center flex-shrink-0 text-sky-600 font-black">3</div>
-                <div>
-                  <h4 className="font-bold text-slate-900 mb-1">Get Started</h4>
-                  <p className="text-sm text-slate-500">Receive your access credentials and start learning immediately.</p>
+                  <h4 className="font-bold text-slate-900 mb-1">Verify Status</h4>
+                  <p className="text-sm text-slate-500">We redirect you to the Sheet so you can verify your name is on the list.</p>
                 </div>
               </div>
             </div>
 
             <div className="bg-slate-900 text-white p-8 rounded-3xl relative overflow-hidden">
                <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500 blur-[80px] opacity-20"></div>
-               <p className="text-sky-400 font-black uppercase text-xs tracking-widest mb-4 italic">Alumni Success</p>
-               <p className="text-lg font-medium leading-relaxed mb-6">
-                 "SkillX didn't just teach me tools; they taught me how to think like a Lead Data Engineer. Within 3 months of graduation, I secured a role at a top-tier fintech firm."
+               <p className="text-sky-400 font-black uppercase text-xs tracking-widest mb-4 italic">Note</p>
+               <p className="text-sm font-medium leading-relaxed opacity-70">
+                 The redirection ensures transparency. You can see your record added in real-time as per the submission date.
                </p>
-               <div className="flex items-center gap-4">
-                 <img src="https://picsum.photos/seed/grad/60/60" className="w-10 h-10 rounded-full border-2 border-slate-700" alt="" />
-                 <div>
-                   <p className="font-bold text-sm">Marcus Thompson</p>
-                   <p className="text-xs text-slate-500">Senior Data Analyst @ FinNext</p>
-                 </div>
-               </div>
             </div>
           </div>
 
           {/* Form Column */}
           <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] shadow-2xl p-8 md:p-12 border border-white/40">
-            <form onSubmit={handleSubmit} className="space-y-6">
+            {/* The form action and target are critical here */}
+            <form 
+              action={GOOGLE_FORM_ACTION_URL} 
+              method="POST" 
+              target="hidden_iframe" 
+              onSubmit={handleSubmit}
+              className="space-y-6"
+            >
               <div className="space-y-2">
                 <label className="block text-xs font-black uppercase tracking-widest text-slate-500">Full Name</label>
                 <input
                   required
                   type="text"
+                  name={ENTRY_IDS.fullName} // Correct entry ID for name
                   value={formData.fullName}
                   onChange={(e) => setFormData({...formData, fullName: e.target.value})}
                   className="w-full px-6 py-4 bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all font-medium"
@@ -153,6 +182,7 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
                   <input
                     required
                     type="email"
+                    name={ENTRY_IDS.email}
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
                     className="w-full px-6 py-4 bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all font-medium"
@@ -164,6 +194,7 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
                   <input
                     required
                     type="tel"
+                    name={ENTRY_IDS.phone}
                     value={formData.phone}
                     onChange={(e) => setFormData({...formData, phone: e.target.value})}
                     className="w-full px-6 py-4 bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all font-medium"
@@ -173,34 +204,37 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-black uppercase tracking-widest text-slate-500">Current Professional Background</label>
+                <label className="block text-xs font-black uppercase tracking-widest text-slate-500">Current Background</label>
                 <select
                   required
+                  name={ENTRY_IDS.background}
                   value={formData.background}
                   onChange={(e) => setFormData({...formData, background: e.target.value})}
                   className="w-full px-6 py-4 bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all font-medium"
                 >
                   <option value="">Select your background</option>
-                  <option value="student">Student / Recent Graduate</option>
-                  <option value="analyst">Junior Data Analyst</option>
-                  <option value="developer">Software Developer</option>
-                  <option value="management">Project Management</option>
-                  <option value="career-changer">Career Changer (Non-Tech)</option>
-                  <option value="other">Other</option>
+                  <option value="Student">Student / Recent Graduate</option>
+                  <option value="Professional">Working Professional</option>
+                  <option value="Career Changer">Career Changer</option>
+                  <option value="Other">Other</option>
                 </select>
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-black uppercase tracking-widest text-slate-500">Why are you interested in this course?</label>
+                <label className="block text-xs font-black uppercase tracking-widest text-slate-500">Personal Note</label>
                 <textarea
                   required
                   rows={4}
+                  name={ENTRY_IDS.whyJoin}
                   value={formData.whyJoin}
                   onChange={(e) => setFormData({...formData, whyJoin: e.target.value})}
                   className="w-full px-6 py-4 bg-slate-50/50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sky-500 transition-all font-medium resize-none"
-                  placeholder="Tell us about your career goals..."
+                  placeholder="Anything you'd like us to know..."
                 ></textarea>
               </div>
+
+              {/* Hidden field for course title */}
+              <input type="hidden" name={ENTRY_IDS.courseTitle} value={course.title} />
 
               <div className="pt-4">
                 <button
@@ -218,14 +252,14 @@ const Enrollment: React.FC<EnrollmentProps> = ({ courses }) => {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
-                      Processing Application...
+                      Processing Entry...
                     </span>
                   ) : (
-                    'Submit Application'
+                    'Enroll & Open Log'
                   )}
                 </button>
                 <p className="text-center text-[10px] text-slate-400 mt-4 uppercase font-bold tracking-[0.1em]">
-                  Secure Registration • Data Protected • Response within 24h
+                  Real-time Google Sheet Synchronization
                 </p>
               </div>
             </form>
