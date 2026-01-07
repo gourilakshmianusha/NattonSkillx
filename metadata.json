@@ -1,0 +1,8 @@
+{
+  "name": "NATTON SkillX - Future Skills Education",
+  "description": "A premium education platform offering industry-ready courses in Data Analytics, SQL, Azure Databricks, and PowerBI.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
